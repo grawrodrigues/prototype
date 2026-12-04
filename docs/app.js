@@ -13,12 +13,19 @@ const conditions = [];
 
 const body = document.querySelector("#conditions");
 const empty = document.querySelector("#empty");
+const emptyState = document.querySelector("#empty-state");
+const tableWrap = document.querySelector("#table-wrap");
+const searchForm = document.querySelector("#search-form");
+const headerCreate = document.querySelector("#create-condition");
 const search = document.querySelector("#search");
 const menu = document.querySelector("#row-menu");
 const flowsDrawer = document.querySelector("#drawer-flows");
 const createDrawer = document.querySelector("#drawer-create");
 const flowsIntro = document.querySelector("#flows-intro");
 const flowList = document.querySelector("#flow-list");
+const flowsEmptyState = document.querySelector("#flows-empty-state");
+const flowsEmptyText = document.querySelector("#flows-empty-text");
+const goFlowsButton = document.querySelector("#go-flows");
 const createTitle = document.querySelector("#create-title");
 const deleteText = document.querySelector("#delete-text");
 const nameInput = document.querySelector("#condition-name");
@@ -41,6 +48,8 @@ let flowsConditionId = null;
 let deleteConditionId = null;
 let deleteTrigger = null;
 let saving = false;
+let loaded = false;
+let loadFailed = false;
 
 function formatTimestamp(value) {
   const date = value instanceof Date ? value : new Date(value);
@@ -70,14 +79,17 @@ async function loadConditions() {
     .select("id, nome, descricao, editado_por, atualizado_em, fluxos")
     .order("atualizado_em", { ascending: false });
 
+  loaded = true;
+
   if (error) {
+    loadFailed = true;
     conditions.splice(0, conditions.length);
-    render();
-    empty.hidden = false;
     empty.textContent = "Não foi possível carregar as condições.";
+    render();
     return;
   }
 
+  loadFailed = false;
   empty.textContent = "Nenhuma condição encontrada.";
   conditions.splice(0, conditions.length, ...data.map(mapCondition));
   render();
@@ -122,6 +134,14 @@ function render() {
     row.children[2].textContent = condition.editor;
     body.append(row);
   });
+
+  // Empty state: só quando o carregamento terminou e não existe nenhuma condição.
+  // Busca sem resultado e erro de carregamento mantêm a mensagem curta.
+  const noConditions = loaded && !loadFailed && conditions.length === 0;
+  emptyState.hidden = !noConditions;
+  tableWrap.hidden = noConditions || !loaded;
+  searchForm.hidden = noConditions || !loaded;
+  headerCreate.hidden = noConditions;
 
   empty.hidden = rows.length > 0;
   const table = body.closest("table");
@@ -185,7 +205,7 @@ function openDelete(condition, trigger) {
   deleteConditionId = condition.id;
   deleteTrigger = trigger;
   deleteText.textContent = condition.flows.length
-    ? "Seus fluxos ativos não são interrompidos. Ao excluir essa condição, a etapa sai do fluxo automaticamente e os agentes deixam de direcionar contatos por ela. Deseja seguir com a exclusão?"
+    ? "Seus fluxos vinculados não são interrompidos. Ao excluir essa condição, a etapa sai do fluxo automaticamente e os agentes deixam de direcionar contatos por ela. Deseja seguir com a exclusão?"
     : "Tem certeza que gostaria de excluir?";
   deleteDialog.hidden = false;
   syncOverlay();
@@ -219,15 +239,36 @@ function confirmDelete() {
 
 function openFlows(condition, trigger) {
   closeDrawer(createDrawer);
+
+  // Sem fluxos vinculados: empty state com orientação para usar a condição.
+  const hasFlows = condition.flows.length > 0;
+  flowsIntro.hidden = !hasFlows;
+  flowList.hidden = !hasFlows;
+  flowsEmptyState.hidden = hasFlows;
+  goFlowsButton.hidden = hasFlows;
+
+  flowsEmptyText.replaceChildren();
+  if (!hasFlows) {
+    const emptyName = document.createElement("strong");
+    const emptyAgent = document.createElement("strong");
+    emptyName.textContent = condition.name;
+    emptyAgent.textContent = "Criador de Agentes";
+    flowsEmptyText.append(
+      "A condição ",
+      emptyName,
+      " está pronta para rodar. É só abrir seus fluxos, usar o ",
+      emptyAgent,
+      " e selecionar essa opção."
+    );
+  }
+
   flowsIntro.replaceChildren();
   const lead = document.createElement("span");
   const name = document.createElement("strong");
   const tail = document.createElement("span");
   lead.textContent = "A condição ";
   name.textContent = condition.name;
-  tail.textContent = condition.flows.length
-    ? " está sendo usada atualmente nas seguintes automações de conversas:"
-    : " ainda não está sendo usada em nenhuma automação de conversas.";
+  tail.textContent = " está sendo usada atualmente nas seguintes automações de conversas:";
   flowsIntro.append(lead, name, tail);
 
   flowList.replaceChildren();
@@ -339,9 +380,17 @@ menu.addEventListener("click", (event) => {
   openDelete(condition, trigger);
 });
 
-document.querySelector("#create-condition").addEventListener("click", (event) => {
-  closeMenu();
-  openCreate(null, event.currentTarget);
+// Protótipo: "Ir para fluxos" ainda não leva a uma tela; por enquanto fecha a drawer.
+goFlowsButton.addEventListener("click", () => {
+  flowsConditionId = null;
+  closeDrawer(flowsDrawer);
+});
+
+[headerCreate, document.querySelector("#empty-create")].forEach((button) => {
+  button.addEventListener("click", (event) => {
+    closeMenu();
+    openCreate(null, event.currentTarget);
+  });
 });
 
 document.querySelectorAll("[data-close]").forEach((button) => {

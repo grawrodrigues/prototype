@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700&family=Nunito+Sans:wght@400;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=7" />
   </head>
   <body>
     <div class="app">
@@ -93,7 +93,7 @@
               </p>
             </header>
 
-            <form class="filters" role="search" id="search-form">
+            <form class="filters" role="search" id="search-form" hidden>
               <label class="search">
                 <span class="live">Buscar pelo nome</span>
                 <input id="search" type="search" placeholder="Buscar pelo nome" autocomplete="off" />
@@ -103,7 +103,18 @@
               </label>
             </form>
 
-            <div class="table-wrap">
+            <section class="empty-state" id="empty-state" aria-labelledby="empty-state-title" hidden>
+              <img src="assets/empty-state.svg" width="240" height="160" alt="" />
+              <div class="empty-state-copy">
+                <h2 id="empty-state-title">Nenhuma condição de saída criada</h2>
+                <p>
+                  Defina o momento ideal para encerrar o fluxo automático ou envolver sua equipe. Assim, você oferece respostas rápidas sem perder o toque humano.
+                </p>
+              </div>
+              <button class="btn btn-primary" type="button" id="empty-create">Criar condição</button>
+            </section>
+
+            <div class="table-wrap" id="table-wrap">
               <table>
                 <colgroup>
                   <col />
@@ -138,7 +149,7 @@
     <div class="overlay" id="overlay" aria-hidden="true"></div>
 
     <div class="menu" id="row-menu" role="menu" hidden>
-      <button class="menu-item" type="button" role="menuitem" data-menu="flows">Fluxos ativos</button>
+      <button class="menu-item" type="button" role="menuitem" data-menu="flows">Fluxos vinculados</button>
       <span class="menu-divider" role="separator"></span>
       <button class="menu-item" type="button" role="menuitem" data-menu="delete">Excluir condição</button>
     </div>
@@ -153,7 +164,7 @@
       inert
     >
       <header class="drawer-header">
-        <h2 id="flows-title">Fluxos ativos</h2>
+        <h2 id="flows-title">Fluxos vinculados</h2>
         <button class="icon-btn" type="button" data-close="flows" aria-label="Fechar">
           <img src="assets/times.svg" width="24" height="24" alt="" />
         </button>
@@ -161,9 +172,16 @@
       <div class="drawer-body">
         <p class="flows-intro" id="flows-intro"></p>
         <ul class="flow-list" id="flow-list"></ul>
+        <div class="flows-empty-state" id="flows-empty-state" hidden>
+          <img src="assets/flows-empty.png" width="276" height="240" alt="" />
+          <p id="flows-empty-text"></p>
+        </div>
       </div>
       <footer class="drawer-footer">
-        <button class="btn btn-secondary" type="button" data-close="flows">Fechar</button>
+        <div class="button-group" role="group" aria-label="Ações dos fluxos vinculados">
+          <button class="btn btn-secondary" type="button" data-close="flows">Fechar</button>
+          <button class="btn btn-primary" type="button" id="go-flows" hidden>Ir para fluxos</button>
+        </div>
       </footer>
     </aside>
 
@@ -236,7 +254,7 @@
         </button>
       </div>
       <p id="delete-text">
-        Seus fluxos ativos não são interrompidos. Ao excluir essa condição, a etapa sai do fluxo automaticamente e os agentes deixam de direcionar contatos por ela. Deseja seguir com a exclusão?
+        Seus fluxos vinculados não são interrompidos. Ao excluir essa condição, a etapa sai do fluxo automaticamente e os agentes deixam de direcionar contatos por ela. Deseja seguir com a exclusão?
       </p>
       <div class="dialog-actions" role="group" aria-label="Confirmar exclusão">
         <button class="btn btn-secondary" type="button" data-dialog-close>Cancelar</button>
@@ -244,6 +262,6 @@
       </div>
     </div>
 
-    <script type="module" src="app.js?v=4"></script>
+    <script type="module" src="app.js?v=6"></script>
   </body>
 </html>
